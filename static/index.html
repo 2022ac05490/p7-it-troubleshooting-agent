@@ -93,6 +93,8 @@
     const chatContainer = document.getElementById('chat-container');
     const chatInput = document.getElementById('chat-input');
     const chatInputForm = document.getElementById('chat-input-form');
+    // Session ID from the server; null until the first reply. Reloading the page starts a new session.
+    let sessionId = null;
     chatInputForm.addEventListener('submit', (event) => {
       event.preventDefault();
       const message = chatInput.value.trim();
@@ -110,10 +112,13 @@
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ message: message }),
+        body: JSON.stringify({ message: message, session_id: sessionId }),
       })
       .then(response => response.json())
       .then(data => {
+        if (data.session_id) {
+          sessionId = data.session_id;
+        }
         if (data.reply) {
           updateChatContainer('assistant', data.reply);
         } else {

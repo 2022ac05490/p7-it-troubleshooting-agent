@@ -2,6 +2,7 @@ from pydantic import BaseModel, Field, field_validator
 
 class ChatRequest(BaseModel):
     message: str = Field(..., description="User message text.")
+    session_id: str | None = Field(None, description="Conversation session ID, if resuming.")
 
     @field_validator("message")
     @classmethod
@@ -21,3 +22,4 @@ class ChatRequest(BaseModel):
 
 class ChatResponse(BaseModel):
     reply: str = Field(..., description="Assistant's natural-language response.")
+    session_id: str = Field(..., description="Session ID the UI must send with its next message.")
