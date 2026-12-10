@@ -2,8 +2,9 @@ import os
 from openai import OpenAI, APIConnectionError, APIError
 
 from src.schemas import ChatResponse
+from src.prompts import build_system_prompt
 
-def process_user_message(message: str) -> ChatResponse:
+def process_user_message(user_message: str) -> ChatResponse:
     """Process a user message and return a response."""
 
     base_url = os.getenv("LLM_BASE_URL", "http://localhost:11434/v1")
@@ -11,10 +12,16 @@ def process_user_message(message: str) -> ChatResponse:
     model = os.getenv("LLM_MODEL", "qwen2.5:14b")
     client = OpenAI(base_url=base_url, api_key=api_key)
 
+    system_prompt = build_system_prompt()
+    messages: list[dict[str, str]] = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": user_message},
+    ]
+
     try:
         response = client.chat.completions.create(
             model=model,
-            messages=[{"role": "user", "content": message}],
+            messages=messages,
             temperature=0.1,
         )
 
