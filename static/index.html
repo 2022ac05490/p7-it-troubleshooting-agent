@@ -19,11 +19,39 @@
     .page-title {
       font-size: 20px;
       text-align: center;
-      margin-bottom: 20px;
+      margin-bottom: 10px;
       font-weight: normal;
       background: #001970;
       padding: 10px;
       border-radius: 10px;
+      color: #fff;
+    }
+    #session-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    #session-select {
+      flex: 1;
+      padding: 8px 10px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      font-size: 14px;
+      background-color: #fff;
+    }
+    #new-session-link {
+      padding: 8px 14px;
+      border: 1px solid #001970;
+      border-radius: 10px;
+      font-size: 14px;
+      color: #001970;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    #new-session-link:hover {
+      background-color: #001970;
       color: #fff;
     }
     .container {
@@ -82,6 +110,12 @@
 <body>
   <div class="container">
     <h1 class="page-title">Group 94 - P7 - IT Troubleshooting Dialogue Agent</h1>
+      <div id="session-bar">
+        <select id="session-select" aria-label="Load existing session">
+          <option value="">Load previous session...</option>
+        </select>
+        <a href="?" id="new-session-link">New Session</a>
+      </div>
       <div id="chat-container"></div>
       <div id="chat-input-container">
         <form id="chat-input-form">
@@ -93,8 +127,78 @@
     const chatContainer = document.getElementById('chat-container');
     const chatInput = document.getElementById('chat-input');
     const chatInputForm = document.getElementById('chat-input-form');
-    // Session ID from the server; null until the first reply. Reloading the page starts a new session.
+    const sessionSelect = document.getElementById('session-select');
+    const newSessionLink = document.getElementById('new-session-link');
+    // Session ID from the server; null until the first reply or explicit session selection/creation.
     let sessionId = null;
+
+    function setUrlSession(id) {
+      const url = id ? `?session_id=${encodeURIComponent(id)}` : window.location.pathname;
+      window.history.replaceState(null, '', url);
+    }
+
+    async function refreshSessionList(selectedId = sessionId) {
+      try {
+        const res = await fetch('/sessions');
+        if (!res.ok) return;
+        const data = await res.json();
+        sessionSelect.innerHTML = '<option value="">Load previous session...</option>';
+        for (const s of data.sessions || []) {
+          const opt = document.createElement('option');
+          opt.value = s.session_id;
+          const preview = s.preview ? ` — ${s.preview.slice(0, 50)}` : ' (empty)';
+          opt.textContent = `${s.session_id}${preview}`;
+          sessionSelect.appendChild(opt);
+        }
+        if (selectedId) {
+          sessionSelect.value = selectedId;
+        }
+      } catch (err) {
+        console.error('Failed to load sessions:', err);
+      }
+    }
+
+    async function loadSession(id) {
+      if (!id) return;
+      try {
+        const res = await fetch(`/sessions/${encodeURIComponent(id)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        sessionId = data.session_id;
+        chatContainer.innerHTML = '';
+        for (const turn of data.turns || []) {
+          updateChatContainer(turn.role, turn.content);
+        }
+        sessionSelect.value = sessionId;
+        setUrlSession(sessionId);
+        chatInput.focus();
+      } catch (err) {
+        console.error('Failed to load session:', err);
+      }
+    }
+
+    newSessionLink.addEventListener('click', async (event) => {
+      event.preventDefault();
+      try {
+        const res = await fetch('/sessions', { method: 'POST' });
+        if (!res.ok) return;
+        const data = await res.json();
+        sessionId = data.session_id;
+        chatContainer.innerHTML = '';
+        setUrlSession(sessionId);
+        await refreshSessionList(sessionId);
+        chatInput.focus();
+      } catch (err) {
+        console.error('Failed to create session:', err);
+      }
+    });
+
+    sessionSelect.addEventListener('change', () => {
+      if (sessionSelect.value) {
+        loadSession(sessionSelect.value);
+      }
+    });
+
     chatInputForm.addEventListener('submit', (event) => {
       event.preventDefault();
       const message = chatInput.value.trim();
@@ -117,7 +221,12 @@
       .then(response => response.json())
       .then(data => {
         if (data.session_id) {
+          const isNew = sessionId !== data.session_id;
           sessionId = data.session_id;
+          setUrlSession(sessionId);
+          if (isNew) {
+            refreshSessionList(sessionId);
+          }
         }
         if (data.reply) {
           updateChatContainer('assistant', data.reply);
@@ -152,6 +261,15 @@
       chatInput.value = '';
       chatInput.focus();
     }
+
+    // Initialize session dropdown and load ?session_id=... if present in the URL.
+    (async () => {
+      const urlSessionId = new URLSearchParams(window.location.search).get('session_id');
+      await refreshSessionList(urlSessionId);
+      if (urlSessionId) {
+        await loadSession(urlSessionId);
+      }
+    })();
 
   </script>
 </body>

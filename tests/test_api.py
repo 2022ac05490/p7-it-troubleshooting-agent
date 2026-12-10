@@ -47,3 +47,39 @@ def test_invalid_messages_are_rejected(payload):
 def test_message_of_exactly_1000_characters_is_accepted(fake_llm):
     fake_llm.replies = [text_reply("ok")]
     assert client.post("/chat", json={"message": "x" * 1000}).status_code == 200
+
+
+def test_create_and_list_sessions(fake_llm):
+    created = client.post("/sessions")
+    assert created.status_code == 201
+    session_id = created.json()["session_id"]
+    assert session_id.startswith("S-")
+
+    fake_llm.replies = [text_reply("Checking your Wi-Fi.")]
+    client.post("/chat", json={"message": "Wi-Fi is down", "session_id": session_id})
+
+    listed = client.get("/sessions")
+    assert listed.status_code == 200
+    sessions = listed.json()["sessions"]
+    assert len(sessions) == 1
+    assert sessions[0]["session_id"] == session_id
+    assert sessions[0]["preview"] == "Wi-Fi is down"
+
+
+def test_get_session_turns(fake_llm):
+    fake_llm.replies = [text_reply("Restart the router.")]
+    chat_res = client.post("/chat", json={"message": "No internet"}).json()
+    session_id = chat_res["session_id"]
+
+    res = client.get(f"/sessions/{session_id}")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["session_id"] == session_id
+    assert body["turns"] == [
+        {"role": "user", "content": "No internet"},
+        {"role": "assistant", "content": "Restart the router."},
+    ]
+
+
+def test_get_unknown_session_returns_404():
+    assert client.get("/sessions/S-DOESNOTEXIST").status_code == 404

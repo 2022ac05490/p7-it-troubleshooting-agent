@@ -242,6 +242,44 @@ def get_recent_turns(session_id: str, limit: int = 6) -> list[dict]:
     return [{"role": role, "content": content} for role, content in reversed(rows)]
 
 
+def list_sessions() -> list[dict]:
+    """Returns all sessions newest-first with their ID, created_at, and first user message preview."""
+    conn = _connect()
+    try:
+        rows = _fetch_all(
+            conn,
+            "SELECT s.id, s.created_at, "
+            "  (SELECT t.content FROM turns t "
+            "   WHERE t.session_id = s.id AND t.role = 'user' "
+            "   ORDER BY t.id ASC LIMIT 1) AS preview "
+            "FROM sessions s "
+            "ORDER BY s.created_at DESC, s.rowid DESC",
+            (),
+        )
+    finally:
+        conn.close()
+    return [
+        {"session_id": session_id, "created_at": created_at, "preview": preview or ""}
+        for session_id, created_at, preview in rows
+    ]
+
+
+def get_session_turns(session_id: str) -> list[dict]:
+    """Returns all turns for a session in chronological order."""
+    if not session_exists(session_id):
+        raise ValueError(f"Unknown session '{session_id}'.")
+    conn = _connect()
+    try:
+        rows = _fetch_all(
+            conn,
+            "SELECT role, content FROM turns WHERE session_id = ? ORDER BY id ASC",
+            (session_id,),
+        )
+    finally:
+        conn.close()
+    return [{"role": role, "content": content} for role, content in rows]
+
+
 # ---------------------------------------------------------------------------
 # Memory tools: let the LLM decide what is worth remembering
 # ---------------------------------------------------------------------------
