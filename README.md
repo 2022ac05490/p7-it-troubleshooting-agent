@@ -48,3 +48,11 @@ Open `http://localhost:8000/` in your browser.
 curl -L --output cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 && chmod +x cloudflared && ./cloudflared tunnel --url http://localhost:8000
 ```
 
+## Running Tests
+
+With the virtual environment activated (or via `.venv/bin/pytest`):
+```bash
+pytest -v
+```
+
+Tests run offline using a temporary SQLite database and a mocked LLM client, so Ollama does not need to be running.
