@@ -3,9 +3,12 @@
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
+from dotenv import load_dotenv
 
 from src.orchestrator import process_user_message
 from src.schemas import ChatRequest, ChatResponse
+
+load_dotenv()
 
 app = FastAPI(
     title="P7 IT Troubleshooting Dialogue Agent - Group 94"
