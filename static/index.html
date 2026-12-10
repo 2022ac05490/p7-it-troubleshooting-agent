@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Group 94 - P7 IT Troubleshooting Dialogue Agent</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      box-sizing: border-box;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      background-color: #efefef;
+      font-family: Arial, sans-serif;
+    }
+    .page-title {
+      font-size: 20px;
+      text-align: center;
+      margin-bottom: 20px;
+      font-weight: normal;
+      background: #001970;
+      padding: 10px;
+      border-radius: 10px;
+      color: #fff;
+    }
+    .container {
+      max-width: 60%;
+      margin: 0px auto;
+      padding: 20px;
+      background-color: #fff;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    #chat-container {
+      flex: 1;
+      overflow-y: auto;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    #chat-input-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      margin-bottom: 10px;
+    }
+    #chat-input-form {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+    }
+    #chat-input {
+      flex: 1;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      font-size: 16px;
+    }
+    .chat-message {
+      margin-bottom: 10px;
+      padding: 10px;
+    }
+    .user-message {
+      background-color: #e0e0e0;
+      border-radius: 10px;
+      max-width: 80%;
+      align-self: flex-end;
+    }
+    
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 class="page-title">Group 94 - P7 - IT Troubleshooting Dialogue Agent</h1>
+      <div id="chat-container"></div>
+      <div id="chat-input-container">
+        <form id="chat-input-form">
+          <input type="text" id="chat-input" placeholder="Ask Agent..." maxlength="1000" required autofocus />
+        </form>
+      </div>
+  </div>
+  <script>
+    const chatContainer = document.getElementById('chat-container');
+    const chatInput = document.getElementById('chat-input');
+    const chatInputForm = document.getElementById('chat-input-form');
+    chatInputForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const message = chatInput.value.trim();
+      if (!message) {
+        alert('Please enter a message.');
+        resetChatInputForm();
+        return;
+      }
+      updateChatContainer('user', message);
+      chatInput.disabled = true;
+      chatInput.placeholder = 'Thinking...';
+      chatInput.value = '';
+      fetch('/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ message: message }),
+      })
+      .then(response => response.json())
+      .then(data => {
+        if (data.reply) {
+          updateChatContainer('assistant', data.reply);
+        } else {
+          updateChatContainer('assistant', 'Sorry, I did not understand your message.');
+        }
+        resetChatInputForm();
+      })
+      .catch(error => {
+        console.error('Error:', error);
+        resetChatInputForm();
+      });
+    });
+
+    function updateChatContainer(role, message) {
+      const messageElement = document.createElement('div');
+      messageElement.classList.add('chat-message');
+      if (role === 'user') {
+        messageElement.classList.add('user-message');
+      } else {
+        messageElement.classList.add('assistant-message');
+      }
+      messageElement.innerHTML = message;
+      chatContainer.appendChild(messageElement);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    function resetChatInputForm() {
+      chatInputForm.reset();
+      chatInput.disabled = false;
+      chatInput.placeholder = 'Ask Agent...';
+      chatInput.value = '';
+      chatInput.focus();
+    }
+
+  </script>
+</body>
+</html>

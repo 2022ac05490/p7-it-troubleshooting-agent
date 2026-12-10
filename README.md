@@ -1,4 +1,4 @@
-# P7: IT Troubleshooting Dialogue Agent
+# Group 94 - P7: IT Troubleshooting Dialogue Agent
 
 BITS Pilani M.Tech Conversational AI — Assignment 1 (Project P7) - Group 94
 
@@ -18,6 +18,7 @@ cp .env.example .env
 Start FastAPI with Uvicorn:
 ```bash
 uvicorn main:app --host 0.0.0.0 --port 8000
+uvicorn main:app --host 0.0.0.0 --port 8000 --reload # development
 ```
 
 Open `http://localhost:8000/` in your browser.

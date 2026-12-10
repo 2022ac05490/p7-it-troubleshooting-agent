@@ -1,11 +1,25 @@
 """FastAPI entry point for P7 IT Troubleshooting Dialogue Agent - Group 94."""
 
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+from dotenv import load_dotenv
 
+from src.orchestrator import process_user_message
+from src.schemas import ChatRequest, ChatResponse
+
+load_dotenv()
 
 app = FastAPI(
     title="P7 IT Troubleshooting Dialogue Agent - Group 94"
 )
+
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
+@app.get("/")
+def serve_ui() -> FileResponse:
+    """Serve the Web Chat UI."""
+    return FileResponse("static/index.html")
 
 @app.get("/health")
 def health_check() -> dict[str, str]:
@@ -13,3 +27,8 @@ def health_check() -> dict[str, str]:
     return {
         "status": "ok",
     }
+
+@app.post("/chat")
+def chat(request: ChatRequest) -> ChatResponse:
+    """Process an incoming troubleshooting chat turn."""
+    return process_user_message(request.message)
