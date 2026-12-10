@@ -18,6 +18,7 @@ cp .env.example .env
 Start FastAPI with Uvicorn:
 ```bash
 uvicorn main:app --host 0.0.0.0 --port 8000
+uvicorn main:app --host 0.0.0.0 --port 8000 --reload # development
 ```
 
 Open `http://localhost:8000/` in your browser.
