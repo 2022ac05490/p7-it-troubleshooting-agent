@@ -1,4 +1,4 @@
-# P7: IT Troubleshooting Dialogue Agent
+# Group 94 - P7: IT Troubleshooting Dialogue Agent
 
 BITS Pilani M.Tech Conversational AI — Assignment 1 (Project P7) - Group 94
 
