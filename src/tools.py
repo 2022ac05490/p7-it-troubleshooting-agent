@@ -120,12 +120,12 @@ PRINTERS: dict[str, dict] = {
 
 DEVICE_ID_PARAM = {
     "type": "string",
-    "description": "Device asset tag: LAP- or DESK- followed by 4 digits, e.g. LAP-0142.",
+    "description": "Device asset tag: LAP- or DESK- followed by 4 digits, e.g. LAP-XXXX.",
 }
 
 PRINTER_ID_PARAM = {
     "type": "string",
-    "description": "Printer asset tag: PRN- followed by 4 digits, e.g. PRN-0101.",
+    "description": "Printer asset tag: PRN- followed by 4 digits, e.g. PRN-XXXX.",
 }
 
 TOOL_SCHEMAS: list[dict] = [
@@ -136,7 +136,7 @@ TOOL_SCHEMAS: list[dict] = [
             "description": (
                 "Run a read-only network check on one company device. Returns connection "
                 "type, Wi-Fi signal strength, DNS status, latency and packet loss. Only call "
-                "this when the user has given a device ID such as LAP-0142."
+                "this when the user has given a device ID (format: LAP-XXXX or DESK-XXXX)."
             ),
             "parameters": {
                 "type": "object",
@@ -206,7 +206,7 @@ TOOL_SCHEMAS: list[dict] = [
             "description": (
                 "Run a read-only status check on one office printer. Returns whether it is "
                 "online, any error (such as paper jam or low toner) and the number of queued "
-                "jobs. Only call this when the user has given a printer ID such as PRN-0101."
+                "jobs. Only call this when the user has given a printer ID (format: PRN-XXXX)."
             ),
             "parameters": {
                 "type": "object",
@@ -261,17 +261,17 @@ def _validate_asset_id(value, arg_name: str, pattern: re.Pattern,
 
 
 def validate_device_id(value) -> str:
-    """Returns a clean device ID such as 'LAP-0142', or raises ToolArgumentError."""
+    """Returns a clean device ID, or raises ToolArgumentError."""
     return _validate_asset_id(value, "device_id", DEVICE_ID_PATTERN, DEVICES,
                               kind="device", expected="LAP- or DESK- followed by 4 digits",
-                              example="LAP-0142")
+                              example="LAP-1234")
 
 
 def validate_printer_id(value) -> str:
-    """Returns a clean printer ID such as 'PRN-0101', or raises ToolArgumentError."""
+    """Returns a clean printer ID, or raises ToolArgumentError."""
     return _validate_asset_id(value, "printer_id", PRINTER_ID_PATTERN, PRINTERS,
                               kind="printer", expected="PRN- followed by 4 digits",
-                              example="PRN-0101")
+                              example="PRN-1234")
 
 
 def validate_service(value) -> str:

@@ -1,8 +1,11 @@
 """Tests for src/tools.py: mock system checks (L4) and their argument validation."""
 
+import json
+
 import pytest
 
-from src.tools import DEVICES, TOOL_FUNCTIONS, TOOL_SCHEMAS, run_tool
+from src.prompts import build_system_prompt
+from src.tools import DEVICES, PRINTERS, TOOL_FUNCTIONS, TOOL_SCHEMAS, run_tool
 
 
 # --- Each check finds the fault planted in the synthetic data ---------------
@@ -104,3 +107,18 @@ def test_changing_a_result_does_not_change_shared_data():
 def test_every_schema_has_a_matching_function():
     schema_names = {schema["function"]["name"] for schema in TOOL_SCHEMAS}
     assert schema_names == set(TOOL_FUNCTIONS)
+
+
+def test_prompts_schemas_and_errors_do_not_leak_mock_ids():
+    """Real mock device/printer IDs must not appear in prompts, schemas, or validation errors."""
+    exposed = [
+        build_system_prompt(),
+        json.dumps(TOOL_SCHEMAS),
+        run_tool("check_network", {})["error"],
+        run_tool("check_network", {"device_id": "bad"})["error"],
+        run_tool("check_printer", {})["error"],
+        run_tool("check_printer", {"printer_id": "bad"})["error"],
+    ]
+    combined = "\n".join(exposed)
+    for mock_id in [*DEVICES, *PRINTERS]:
+        assert mock_id not in combined
