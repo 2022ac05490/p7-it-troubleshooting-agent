@@ -73,9 +73,14 @@ async def stream_logs(request: Request) -> StreamingResponse:
     async def event_generator():
         last_sent_id = 0
         try:
-            for entry in log_hub.history():
-                last_sent_id = max(last_sent_id, entry["id"])
-                yield f"id: {entry['id']}\ndata: {json.dumps(entry)}\n\n"
+            history = log_hub.history()
+            if history:
+                for entry in history:
+                    last_sent_id = max(last_sent_id, entry["id"])
+                    yield f"id: {entry['id']}\ndata: {json.dumps(entry)}\n\n"
+            else:
+                # Flush headers/initial bytes immediately so reverse proxies (e.g. Cloudflare) don't stall on an empty stream.
+                yield ": connected\n\n"
 
             while not await request.is_disconnected():
                 try:
@@ -97,7 +102,7 @@ async def stream_logs(request: Request) -> StreamingResponse:
         event_generator(),
         media_type="text/event-stream",
         headers={
-            "Cache-Control": "no-cache",
+            "Cache-Control": "no-cache, no-transform",
             "X-Accel-Buffering": "no",
         },
     )

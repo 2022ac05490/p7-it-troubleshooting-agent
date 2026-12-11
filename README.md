@@ -45,7 +45,7 @@ Open `http://localhost:8000/` in your browser.
 ##  Use the following command to create a cloudlfare tunnel to access the web ui from Prayogshala ( BITS Lab )
 
 ```bash
-curl -L --output cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 && chmod +x cloudflared && ./cloudflared tunnel --url http://localhost:8000
+curl -L --output cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 && chmod +x cloudflared && ./cloudflared tunnel --protocol http2 --url http://127.0.0.1:8000
 ```
 
 ## Running Tests

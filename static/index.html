@@ -261,7 +261,7 @@
 
     async function refreshSessionList(selectedId = sessionId) {
       try {
-        const res = await fetch('/sessions');
+        const res = await fetch('sessions');
         if (!res.ok) return;
         const data = await res.json();
         sessionSelect.innerHTML = '<option value="">Load previous session...</option>';
@@ -283,7 +283,7 @@
     async function loadSession(id) {
       if (!id) return;
       try {
-        const res = await fetch(`/sessions/${encodeURIComponent(id)}`);
+        const res = await fetch(`sessions/${encodeURIComponent(id)}`);
         if (!res.ok) return;
         const data = await res.json();
         sessionId = data.session_id;
@@ -302,7 +302,7 @@
     newSessionLink.addEventListener('click', async (event) => {
       event.preventDefault();
       try {
-        const res = await fetch('/sessions', { method: 'POST' });
+        const res = await fetch('sessions', { method: 'POST' });
         if (!res.ok) return;
         const data = await res.json();
         sessionId = data.session_id;
@@ -333,7 +333,7 @@
       chatInput.disabled = true;
       chatInput.placeholder = 'Thinking...';
       chatInput.value = '';
-      fetch('/chat', {
+      fetch('chat', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -427,7 +427,7 @@
     });
 
     function connectLogStream() {
-      const source = new EventSource('/logs/stream');
+      const source = new EventSource('logs/stream');
       source.onopen = () => {
         logStatus.textContent = 'Live';
         logStatus.classList.add('live');

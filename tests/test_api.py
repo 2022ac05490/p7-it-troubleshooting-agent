@@ -126,6 +126,26 @@ def test_logs_stream_replays_buffered_logs():
     assert payload["message"] == "Tool call reboot_router"
 
 
+def test_logs_stream_flushes_initial_comment_when_empty():
+    log_hub.clear()
+
+    class FakeRequest:
+        async def is_disconnected(self) -> bool:
+            return True
+
+    async def read_sse() -> tuple[str, dict[str, str], list[str]]:
+        response = await stream_logs(FakeRequest())
+        chunks = []
+        async for chunk in response.body_iterator:
+            chunks.append(chunk)
+        return response.media_type, dict(response.headers), chunks
+
+    media_type, headers, chunks = asyncio.run(read_sse())
+    assert media_type == "text/event-stream"
+    assert "no-transform" in headers.get("cache-control", "")
+    assert chunks == [": connected\n\n"]
+
+
 def test_run_memory_tool_logs_to_stream_hub(fake_llm):
     log_hub.clear()
     fake_llm.replies = [
