@@ -305,8 +305,9 @@ MEMORY_TOOL_SCHEMAS: list[dict] = [
         "type": "function",
         "function": {
             "name": "record_symptom",
-            "description": "Save a problem or symptom the user reported, so it is remembered for "
-                           "the rest of the session. Call it once per new symptom.",
+            "description": "REQUIRED: Call this tool immediately before replying whenever the user "
+                           "reports a new problem or symptom (even if no device ID is provided yet), "
+                           "so it is saved in session memory. Call it once per new symptom.",
             "parameters": _FACT_PARAM,
         },
     },
@@ -314,8 +315,9 @@ MEMORY_TOOL_SCHEMAS: list[dict] = [
         "type": "function",
         "function": {
             "name": "record_attempted_fix",
-            "description": "Save a fix the user says they already tried (e.g. 'restarted the laptop'), "
-                           "so it is not suggested again.",
+            "description": "REQUIRED: Call this tool immediately before replying whenever the user "
+                           "mentions a fix they already tried (e.g. 'restarted the laptop'), "
+                           "so it is saved and not suggested again.",
             "parameters": _FACT_PARAM,
         },
     },
