@@ -328,9 +328,7 @@ MEMORY_TOOL_FUNCTIONS = {
 }
 
 
-def run_memory_tool(session_id: str, name: str, args: dict) -> dict:
-    """Runs one memory tool call. Never raises: returns {"ok": True, "result": {...}}
-    or {"ok": False, "error": "..."} so the conversation can carry on."""
+def _execute_memory_tool(session_id: str, name: str, args: dict) -> dict:
     store = MEMORY_TOOL_FUNCTIONS.get(name)
     if store is None:
         return {"ok": False, "error": f"Unknown memory tool '{name}'."}
@@ -352,3 +350,11 @@ def run_memory_tool(session_id: str, name: str, args: dict) -> dict:
         return {"ok": False, "error": f"Memory tool '{name}' failed unexpectedly."}
 
     return {"ok": True, "result": {"saved": name.removeprefix("record_"), "description": text.strip()}}
+
+
+def run_memory_tool(session_id: str, name: str, args: dict) -> dict:
+    """Runs one memory tool call. Never raises: returns {"ok": True, "result": {...}}
+    or {"ok": False, "error": "..."} so the conversation can carry on."""
+    result = _execute_memory_tool(session_id, name, args)
+    logger.info("Memory tool %s(%s) -> %s", name, args, result)
+    return result

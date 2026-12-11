@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from main import app, stream_logs
 from src.log_stream import log_hub
+from src.memory import create_session, run_memory_tool
 from tests.conftest import text_reply
 
 client = TestClient(app)
@@ -124,3 +125,15 @@ def test_logs_stream_replays_buffered_logs():
     payload = json.loads(payload_line.removeprefix("data: "))
     assert payload["logger"] == "src.orchestrator"
     assert payload["message"] == "Tool call reboot_router"
+
+
+def test_run_memory_tool_logs_to_stream_hub():
+    log_hub.clear()
+    session_id = create_session()
+    result = run_memory_tool(session_id, "record_symptom", {"description": "Wi-Fi drops"})
+    assert result["ok"] is True
+    entries = log_hub.history()
+    assert any(
+        entry["logger"] == "src.memory" and "Memory tool record_symptom" in entry["message"]
+        for entry in entries
+    )
