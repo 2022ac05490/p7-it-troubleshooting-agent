@@ -56,3 +56,8 @@ pytest -v
 ```
 
 Tests run offline using a temporary SQLite database and a mocked LLM client, so Ollama does not need to be running.
+
+## UI improvements
+
+- Update the LLM chat response with markdown formatting for better readability.
+- Add timestamps to the chat messages.
