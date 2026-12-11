@@ -54,14 +54,122 @@
       background-color: #001970;
       color: #fff;
     }
+    .app-layout {
+      max-width: 1200px;
+      width: 94%;
+      height: 100%;
+      margin: 0 auto;
+      display: flex;
+      gap: 16px;
+      padding: 16px 0;
+    }
     .container {
-      max-width: 60%;
-      margin: 0px auto;
+      flex: 1;
+      min-width: 0;
       padding: 20px;
       background-color: #fff;
+      border-radius: 10px;
       display: flex;
       flex-direction: column;
       height: 100%;
+    }
+    .log-panel {
+      width: 38%;
+      min-width: 300px;
+      max-width: 460px;
+      padding: 20px;
+      background-color: #fff;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+    .log-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+    .log-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: normal;
+      color: #001970;
+    }
+    .log-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    #log-status {
+      font-size: 12px;
+      color: #666;
+    }
+    #log-status.live {
+      color: #1b7f37;
+    }
+    #clear-logs-btn {
+      padding: 4px 10px;
+      border: 1px solid #001970;
+      border-radius: 8px;
+      background: #fff;
+      color: #001970;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    #clear-logs-btn:hover {
+      background: #001970;
+      color: #fff;
+    }
+    #log-container {
+      flex: 1;
+      overflow-y: auto;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      padding: 10px;
+      background-color: #fafafa;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .log-empty {
+      color: #777;
+      font-family: Arial, sans-serif;
+      font-size: 13px;
+    }
+    .log-entry {
+      padding: 6px 8px;
+      border-bottom: 1px solid #ececec;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .log-entry:last-child {
+      border-bottom: none;
+    }
+    .log-meta {
+      color: #666;
+      font-size: 11px;
+      margin-bottom: 2px;
+    }
+    .log-level-WARNING .log-meta {
+      color: #9a6700;
+    }
+    .log-level-ERROR .log-meta,
+    .log-level-CRITICAL .log-meta {
+      color: #cf222e;
+    }
+    @media (max-width: 900px) {
+      .app-layout {
+        flex-direction: column;
+        height: auto;
+      }
+      .container, .log-panel {
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+        height: 70vh;
+      }
     }
     #chat-container {
       flex: 1;
@@ -108,20 +216,34 @@
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1 class="page-title">Group 94 - P7 - IT Troubleshooting Dialogue Agent</h1>
-      <div id="session-bar">
-        <select id="session-select" aria-label="Load existing session">
-          <option value="">Load previous session...</option>
-        </select>
-        <a href="?" id="new-session-link">New Session</a>
+  <div class="app-layout">
+    <div class="container">
+      <h1 class="page-title">Group 94 - P7 - IT Troubleshooting Dialogue Agent</h1>
+        <div id="session-bar">
+          <select id="session-select" aria-label="Load existing session">
+            <option value="">Load previous session...</option>
+          </select>
+          <a href="?" id="new-session-link">New Session</a>
+        </div>
+        <div id="chat-container"></div>
+        <div id="chat-input-container">
+          <form id="chat-input-form">
+            <input type="text" id="chat-input" placeholder="Ask Agent..." maxlength="1000" required autofocus />
+          </form>
+        </div>
+    </div>
+    <aside class="log-panel" aria-label="Agent tool call logs">
+      <div class="log-header">
+        <h2 class="log-title">Tool &amp; Agent Logs</h2>
+        <div class="log-actions">
+          <span id="log-status">Connecting...</span>
+          <button type="button" id="clear-logs-btn">Clear</button>
+        </div>
       </div>
-      <div id="chat-container"></div>
-      <div id="chat-input-container">
-        <form id="chat-input-form">
-          <input type="text" id="chat-input" placeholder="Ask Agent..." maxlength="1000" required autofocus />
-        </form>
+      <div id="log-container">
+        <div class="log-empty">Waiting for tool call logs...</div>
       </div>
+    </aside>
   </div>
   <script>
     const chatContainer = document.getElementById('chat-container');
@@ -270,6 +392,60 @@
         await loadSession(urlSessionId);
       }
     })();
+
+    // Live SSE log stream for tool calls and agent runtime logs.
+    const logContainer = document.getElementById('log-container');
+    const logStatus = document.getElementById('log-status');
+    const clearLogsBtn = document.getElementById('clear-logs-btn');
+    const seenLogIds = new Set();
+
+    function appendLogEntry(entry) {
+      if (entry.id && seenLogIds.has(entry.id)) return;
+      if (entry.id) seenLogIds.add(entry.id);
+
+      const emptyEl = logContainer.querySelector('.log-empty');
+      if (emptyEl) emptyEl.remove();
+
+      const item = document.createElement('div');
+      item.className = `log-entry log-level-${entry.level || 'INFO'}`;
+
+      const meta = document.createElement('div');
+      meta.className = 'log-meta';
+      meta.textContent = `${entry.timestamp || ''} [${entry.level || 'INFO'}] ${entry.logger || ''}`;
+
+      const msg = document.createElement('div');
+      msg.textContent = entry.message || '';
+
+      item.appendChild(meta);
+      item.appendChild(msg);
+      logContainer.appendChild(item);
+      logContainer.scrollTop = logContainer.scrollHeight;
+    }
+
+    clearLogsBtn.addEventListener('click', () => {
+      logContainer.innerHTML = '<div class="log-empty">Waiting for tool call logs...</div>';
+    });
+
+    function connectLogStream() {
+      const source = new EventSource('/logs/stream');
+      source.onopen = () => {
+        logStatus.textContent = 'Live';
+        logStatus.classList.add('live');
+      };
+      source.onmessage = (event) => {
+        try {
+          appendLogEntry(JSON.parse(event.data));
+        } catch (err) {
+          console.error('Failed to parse log event:', err);
+        }
+      };
+      source.onerror = () => {
+        logStatus.textContent = 'Reconnecting...';
+        logStatus.classList.remove('live');
+      };
+    }
+
+    connectLogStream();
 
   </script>
 </body>

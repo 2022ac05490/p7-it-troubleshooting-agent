@@ -1,9 +1,14 @@
 """Tests for main.py and src/schemas.py: the HTTP endpoints the chat UI uses."""
 
+import asyncio
+import json
+import logging
+
 import pytest
 from fastapi.testclient import TestClient
 
-from main import app
+from main import app, stream_logs
+from src.log_stream import log_hub
 from tests.conftest import text_reply
 
 client = TestClient(app)
@@ -83,3 +88,39 @@ def test_get_session_turns(fake_llm):
 
 def test_get_unknown_session_returns_404():
     assert client.get("/sessions/S-DOESNOTEXIST").status_code == 404
+
+
+def test_src_logger_is_captured_in_memory():
+    log_hub.clear()
+    logging.getLogger("src.orchestrator").info("Tool call %s(%s) -> %s", "check_dns", {"host": "example.com"}, "ok")
+    entries = log_hub.history()
+    assert len(entries) >= 1
+    last = entries[-1]
+    assert last["level"] == "INFO"
+    assert last["logger"] == "src.orchestrator"
+    assert "Tool call check_dns" in last["message"]
+
+
+def test_logs_stream_replays_buffered_logs():
+    log_hub.clear()
+    logging.getLogger("src.orchestrator").info("Tool call %s", "reboot_router")
+
+    class FakeRequest:
+        async def is_disconnected(self) -> bool:
+            return True
+
+    async def read_sse() -> tuple[str, list[str]]:
+        response = await stream_logs(FakeRequest())
+        chunks = []
+        async for chunk in response.body_iterator:
+            chunks.append(chunk)
+        return response.media_type, chunks
+
+    media_type, chunks = asyncio.run(read_sse())
+    assert media_type == "text/event-stream"
+    assert len(chunks) == 1
+    assert chunks[0].startswith("id: ")
+    payload_line = next(line for line in chunks[0].splitlines() if line.startswith("data: "))
+    payload = json.loads(payload_line.removeprefix("data: "))
+    assert payload["logger"] == "src.orchestrator"
+    assert payload["message"] == "Tool call reboot_router"
