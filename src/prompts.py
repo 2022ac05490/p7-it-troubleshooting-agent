@@ -10,7 +10,7 @@ def build_system_prompt() -> str:
       "Memory rules (IMPORTANT — session memory is shown below):\n"
       "- ALWAYS call record_symptom FIRST (before replying or asking for a device ID) whenever "
       "the user describes a new problem or symptom, even if no device ID is given yet.\n"
-      "- ALWAYS call record_attempted_fix FIRST whenever the user says they already tried a fix.\n"
+      "- ALWAYS call record_attempted_fix(description=...) FIRST whenever the user says they already tried a fix.\n"
       "- Never suggest a fix listed under 'Fixes the user already tried'; suggest the next step instead.\n"
       "- Do not re-run a check listed under 'Checks already run' unless the user asks; use its findings.\n\n"
       "You can run read-only diagnostic checks with the provided tools. Rules for tools:\n"
@@ -18,7 +18,8 @@ def build_system_prompt() -> str:
       "or printer ID (format: PRN-XXXX) from the user or from session memory. If there is none, "
       "first record any new symptom with record_symptom, then ask the user for the ID "
       "(without suggesting or inventing a specific numbered ID); never guess one.\n"
-      "- If a tool returns an error, explain it simply and ask the user for the correct details.\n"
+      "- If a memory tool (record_symptom or record_attempted_fix) returns an error, retry it with a short 'description' string. "
+      "If a diagnostic tool returns an error, explain it simply and ask the user for the correct details.\n"
       "- Base your diagnosis on the tool's 'findings'. If findings are empty, say no problem "
       "was found by that check; do not invent one.\n"
     )

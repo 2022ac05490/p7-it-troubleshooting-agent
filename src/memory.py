@@ -292,13 +292,15 @@ logger = logging.getLogger(__name__)
 # Keeps entries short summaries, not whole pasted messages or logs.
 MAX_FACT_LENGTH = 200
 
-_FACT_PARAM = {
-    "type": "object",
-    "properties": {
-        "description": {"type": "string", "description": "A short summary, e.g. 'Outlook will not connect'."},
-    },
-    "required": ["description"],
-}
+def _fact_param(example: str) -> dict:
+    return {
+        "type": "object",
+        "properties": {
+            "description": {"type": "string", "description": f"A short summary, e.g. '{example}'."},
+        },
+        "required": ["description"],
+    }
+
 
 MEMORY_TOOL_SCHEMAS: list[dict] = [
     {
@@ -308,7 +310,7 @@ MEMORY_TOOL_SCHEMAS: list[dict] = [
             "description": "REQUIRED: Call this tool immediately before replying whenever the user "
                            "reports a new problem or symptom (even if no device ID is provided yet), "
                            "so it is saved in session memory. Call it once per new symptom.",
-            "parameters": _FACT_PARAM,
+            "parameters": _fact_param("Outlook will not connect"),
         },
     },
     {
@@ -316,9 +318,9 @@ MEMORY_TOOL_SCHEMAS: list[dict] = [
         "function": {
             "name": "record_attempted_fix",
             "description": "REQUIRED: Call this tool immediately before replying whenever the user "
-                           "mentions a fix they already tried (e.g. 'restarted the laptop'), "
+                           "mentions a fix they already tried (e.g. 'restarted the router'), "
                            "so it is saved and not suggested again.",
-            "parameters": _FACT_PARAM,
+            "parameters": _fact_param("restarted the router"),
         },
     },
 ]
@@ -338,7 +340,9 @@ def _execute_memory_tool(session_id: str, name: str, args: dict) -> dict:
         return {"ok": False, "error": "Tool arguments must be a JSON object."}
 
     text = args.get("description")
-    if isinstance(text, str) and len(text) > MAX_FACT_LENGTH:
+    if not isinstance(text, str) or not text.strip():
+        return {"ok": False, "error": "'description' must be non-empty text; pass a short summary in 'description'."}
+    if len(text) > MAX_FACT_LENGTH:
         return {"ok": False, "error": f"'description' must be at most {MAX_FACT_LENGTH} characters; summarise it."}
 
     try:
